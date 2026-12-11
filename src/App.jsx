@@ -8,6 +8,7 @@ import DashboardPage from './pages/DashboardPage';
 import HomePage from './pages/HomePage';
 import ProductDetailPage from './pages/ProductDetailPage';
 import ProductFormPage from './pages/ProductFormPage';
+import { useStore } from './context/useStore';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -19,6 +20,7 @@ function ScrollToTop() {
 
 function AppShell() {
   const { pathname } = useLocation();
+  const { databaseError, isLoading } = useStore();
   const isProductForm =
     pathname === '/yassine-123/dashboard/add' ||
     pathname.startsWith('/yassine-123/dashboard/edit/');
@@ -27,6 +29,22 @@ function AppShell() {
     <div className="bg-surface text-on-surface font-body min-h-screen flex flex-col">
       <ScrollToTop />
       <Header variant={isProductForm ? 'contextual' : 'default'} />
+      {databaseError && (
+        <div
+          role="alert"
+          className="bg-error-container text-on-error-container px-gutter-md py-2 text-center font-body text-body-sm"
+        >
+          {databaseError}
+        </div>
+      )}
+      {isLoading && (
+        <div
+          role="status"
+          className="bg-surface-container-low text-on-surface-variant px-gutter-md py-2 text-center font-body text-body-sm"
+        >
+          جاري تحميل بيانات المتجر...
+        </div>
+      )}
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/product/:id" element={<ProductDetailPage />} />

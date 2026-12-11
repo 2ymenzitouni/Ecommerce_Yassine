@@ -101,6 +101,8 @@ function ProductDetailContent({ product, addToCart, submitOrder }) {
   const [customerAddress, setCustomerAddress] = useState('');
   const [orderSuccess, setOrderSuccess] = useState(false);
   const [notificationError, setNotificationError] = useState('');
+  const [orderError, setOrderError] = useState('');
+  const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [highlightOrder, setHighlightOrder] = useState(false);
 
   const orderSectionRef = useRef(null);
@@ -130,26 +132,35 @@ function ProductDetailContent({ product, addToCart, submitOrder }) {
 
   const handleQuickOrder = async (e) => {
     e.preventDefault();
+    if (isSubmittingOrder) return;
+    setIsSubmittingOrder(true);
+    setOrderError('');
     const name = customerName.trim();
     const phone = customerPhone.trim();
     const address = customerAddress.trim();
 
-    submitOrder({
-      customerName: name,
-      customerPhone: phone,
-      customerAddress: address,
-      items: [
-        {
-          productId: product.id,
-          name: product.name,
-          price: product.price,
-          color: selectedColor,
-          size: selectedSize,
-          qty: 1,
-        },
-      ],
-      total: product.price + 7,
-    });
+    try {
+      await submitOrder({
+        customerName: name,
+        customerPhone: phone,
+        customerAddress: address,
+        items: [
+          {
+            productId: product.id,
+            name: product.name,
+            price: product.price,
+            color: selectedColor,
+            size: selectedSize,
+            qty: 1,
+          },
+        ],
+        total: product.price + 7,
+      });
+    } catch (error) {
+      setOrderError(error.message);
+      setIsSubmittingOrder(false);
+      return;
+    }
 
     const message =
       `طلب جديد\n\n` +
@@ -187,6 +198,7 @@ function ProductDetailContent({ product, addToCart, submitOrder }) {
     setCustomerName('');
     setCustomerPhone('');
     setCustomerAddress('');
+    setIsSubmittingOrder(false);
   };
 
   return (
@@ -481,12 +493,21 @@ function ProductDetailContent({ product, addToCart, submitOrder }) {
           <div className="md:col-span-2 flex items-center justify-end pt-gutter-xs md:pt-gutter-sm">
             <button
               type="submit"
-              className="w-full md:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-primary text-on-primary px-8 py-3 font-label transition-colors duration-state-change ease-state-change hover:bg-primary-container cursor-pointer"
+              disabled={isSubmittingOrder}
+              className="w-full md:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-primary text-on-primary px-8 py-3 font-label transition-colors duration-state-change ease-state-change hover:bg-primary-container cursor-pointer disabled:opacity-60 disabled:cursor-wait"
             >
-              <span className="text-label-lg">تأكيد الطلب</span>
+              <span className="text-label-lg">
+                {isSubmittingOrder ? 'جارٍ تأكيد الطلب...' : 'تأكيد الطلب'}
+              </span>
             </button>
           </div>
         </form>
+
+        {orderError && (
+          <div role="alert" className="rounded-md bg-error-container text-on-error-container p-gutter-sm md:p-gutter-md font-body text-body-sm md:text-body-md">
+            تعذر حفظ الطلب: {orderError}
+          </div>
+        )}
 
         {orderSuccess && (
           <div className="rounded-md bg-secondary-container text-on-secondary-container p-gutter-sm md:p-gutter-md flex items-center gap-2">

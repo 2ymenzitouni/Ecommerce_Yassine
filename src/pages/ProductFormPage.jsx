@@ -2,6 +2,12 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AVAILABLE_COLORS } from '../data/initialData';
 import { useStore } from '../context/useStore';
+import {
+  compressImage,
+  createImagePath,
+  deleteStoredImages,
+  uploadImage,
+} from '../lib/imageStorage';
 
 const SUB_IMAGE_LABELS = [
   { title: 'صورة فرعية 1', mobileTitle: 'صورة 1', hint: 'تفاصيل أمامية' },
@@ -11,10 +17,48 @@ const SUB_IMAGE_LABELS = [
 
 export default function ProductFormPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
-  const { products, addProduct, updateProduct } = useStore();
-
+  const { products, isLoading } = useStore();
   const existingProduct = id ? products.find((p) => p.id === id) : null;
+
+  if (isLoading) {
+    return (
+      <main className="flex-1 flex items-center justify-center p-gutter-xl">
+        <p role="status" className="font-body text-body-md text-on-surface-variant">
+          جاري تحميل بيانات المنتج...
+        </p>
+      </main>
+    );
+  }
+
+  if (id && !existingProduct) {
+    return (
+      <main className="flex-1 flex flex-col items-center justify-center gap-gutter-md p-gutter-xl">
+        <p className="font-body text-body-md text-on-surface-variant">
+          المنتج المطلوب غير موجود.
+        </p>
+        <Link
+          to="/yassine-123/dashboard"
+          className="text-primary-text underline"
+        >
+          العودة إلى لوحة التحكم
+        </Link>
+      </main>
+    );
+  }
+
+  return (
+    <ProductEditor
+      key={id || 'new-product'}
+      existingProduct={existingProduct}
+    />
+  );
+}
+
+function ProductEditor({ existingProduct }) {
+  const navigate = useNavigate();
+  const { addProduct, updateProduct } = useStore();
+  const [newProductId] = useState(() => crypto.randomUUID());
+
   const isEditing = Boolean(existingProduct);
 
   const [name, setName] = useState(existingProduct?.name || '');
@@ -39,10 +83,14 @@ export default function ProductFormPage() {
     existingProduct?.description || ''
   );
   const [mainImage, setMainImage] = useState(existingProduct?.image || '');
+  const [mainImageFile, setMainImageFile] = useState(null);
   const [subImages, setSubImages] = useState(() => {
     const existing = existingProduct?.subImages || [];
     return [existing[0] || '', existing[1] || '', existing[2] || ''];
   });
+  const [subImageFiles, setSubImageFiles] = useState([null, null, null]);
+  const [isSaving, setIsSaving] = useState(false);
+  const [formError, setFormError] = useState('');
 
   const toggleColor = (colorName) => {
     setSelectedColorNames((prev) =>
@@ -52,25 +100,45 @@ export default function ProductFormPage() {
     );
   };
 
-  const handleFileRead = (file, onLoad) => {
+  const handleFileRead = async (file, onLoad, onFileReady) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      if (typeof ev.target?.result === 'string') {
-        onLoad(ev.target.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImage(file);
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        if (typeof ev.target?.result === 'string') {
+          onLoad(ev.target.result);
+          onFileReady(compressed);
+          setFormError('');
+        }
+      };
+      reader.onerror = () => setFormError('تعذرت قراءة ملف الصورة.');
+      reader.readAsDataURL(compressed);
+    } catch (error) {
+      setFormError(error.message);
+    }
   };
 
   const handleSubImageChange = (idx, file) => {
-    handleFileRead(file, (dataUrl) => {
-      setSubImages((prev) => prev.map((img, i) => (i === idx ? dataUrl : img)));
-    });
+    handleFileRead(
+      file,
+      (dataUrl) => {
+        setSubImages((prev) => prev.map((img, i) => (i === idx ? dataUrl : img)));
+      },
+      (compressed) => {
+        setSubImageFiles((prev) =>
+          prev.map((item, i) => (i === idx ? compressed : item))
+        );
+      }
+    );
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSaving) return;
+    setIsSaving(true);
+    setFormError('');
+
     const numericPrice = Math.max(1, Number(price) || 1);
     const numericDiscount = Math.min(90, Math.max(0, Number(discount) || 0));
     const numericStock = Math.max(0, Number(stock) || 0);
@@ -78,58 +146,94 @@ export default function ProductFormPage() {
       category === 'bijoux'
         ? '/images/prod_cuff_gold.jpg'
         : '/images/prod_linen_tunic.jpg';
-    const resolvedMainImg = mainImage || defaultImg;
+    const productId = existingProduct?.id || newProductId;
+    const uploadedImages = [];
 
-    const resolvedColors = AVAILABLE_COLORS.filter((c) =>
-      selectedColorNames.includes(c.name)
-    ).map((c) => ({
-      ...c,
-      image: resolvedMainImg,
-    }));
+    try {
+      const resolvedMainImg = mainImageFile
+        ? await uploadImage(
+            mainImageFile,
+            createImagePath(`products/${productId}`, 'main', mainImageFile)
+          )
+        : mainImage || defaultImg;
+      if (mainImageFile) uploadedImages.push(resolvedMainImg);
 
-    const finalColors =
-      resolvedColors.length > 0
-        ? resolvedColors
-        : [{ name: 'أبيض عاجي', hex: '#F8F6F2', image: resolvedMainImg }];
+      const resolvedColors = AVAILABLE_COLORS.filter((c) =>
+        selectedColorNames.includes(c.name)
+      ).map((c) => ({
+        ...c,
+        image: resolvedMainImg,
+      }));
 
-    const cleanedSubs = subImages.filter(Boolean);
-    const resolvedSubImages =
-      cleanedSubs.length > 0
-        ? cleanedSubs
-        : [
-            resolvedMainImg,
-            '/images/prod_tunic_detail_1.jpg',
-            '/images/prod_tunic_detail_2.jpg',
-          ];
+      const finalColors =
+        resolvedColors.length > 0
+          ? resolvedColors
+          : [{ name: 'أبيض عاجي', hex: '#F8F6F2', image: resolvedMainImg }];
 
-    const originalPrice =
-      numericDiscount > 0
-        ? Math.round(numericPrice / (1 - numericDiscount / 100))
-        : null;
+      const resolvedSubImages = [];
+      for (let index = 0; index < subImages.length; index += 1) {
+        const file = subImageFiles[index];
+        if (file) {
+          const imageUrl = await uploadImage(
+            file,
+            createImagePath(`products/${productId}`, `detail-${index + 1}`, file)
+          );
+          uploadedImages.push(imageUrl);
+          resolvedSubImages.push(imageUrl);
+        } else if (subImages[index]) {
+          resolvedSubImages.push(subImages[index]);
+        }
+      }
+      const finalSubImages =
+        resolvedSubImages.length > 0
+          ? resolvedSubImages
+          : [
+              resolvedMainImg,
+              '/images/prod_tunic_detail_1.jpg',
+              '/images/prod_tunic_detail_2.jpg',
+            ];
 
-    const payload = {
-      name: name.trim(),
-      category,
-      price: numericPrice,
-      originalPrice,
-      discount: numericDiscount,
-      stock: numericStock,
-      description:
-        description.trim() ||
-        'منتج تونسي أصيل مصنوع بعناية من خامات طبيعية عالية الجودة.',
-      image: resolvedMainImg,
-      subImages: resolvedSubImages,
-      colors: finalColors,
-      sizes: category === 'bijoux' ? ['مقاس موحد'] : ['S', 'M', 'L', 'XL'],
-    };
+      const originalPrice =
+        numericDiscount > 0
+          ? Math.round(numericPrice / (1 - numericDiscount / 100))
+          : null;
 
-    if (isEditing && existingProduct) {
-      updateProduct(existingProduct.id, payload);
-    } else {
-      addProduct(payload);
+      const payload = {
+        id: productId,
+        name: name.trim(),
+        category,
+        price: numericPrice,
+        originalPrice,
+        discount: numericDiscount,
+        stock: numericStock,
+        description:
+          description.trim() ||
+          'منتج تونسي أصيل مصنوع بعناية من خامات طبيعية عالية الجودة.',
+        image: resolvedMainImg,
+        subImages: finalSubImages,
+        colors: finalColors,
+        sizes: category === 'bijoux' ? ['مقاس موحد'] : ['S', 'M', 'L', 'XL'],
+      };
+
+      if (isEditing && existingProduct) {
+        await updateProduct(existingProduct.id, payload);
+      } else {
+        await addProduct(payload);
+      }
+
+      navigate('/yassine-123/dashboard');
+    } catch (error) {
+      setFormError(error.message);
+      try {
+        await deleteStoredImages(uploadedImages);
+      } catch (cleanupError) {
+        setFormError(
+          `${error.message} تعذر تنظيف الصور المرفوعة: ${cleanupError.message}`
+        );
+      }
+    } finally {
+      setIsSaving(false);
     }
-
-    navigate('/yassine-123/dashboard');
   };
 
   return (
@@ -307,7 +411,9 @@ export default function ProductFormPage() {
             <input
               type="file"
               accept="image/*"
-              onChange={(e) => handleFileRead(e.target.files?.[0], setMainImage)}
+              onChange={(e) =>
+                handleFileRead(e.target.files?.[0], setMainImage, setMainImageFile)
+              }
               className="sr-only"
             />
           </label>
@@ -359,6 +465,11 @@ export default function ProductFormPage() {
         </div>
 
         {/* Actions */}
+        {formError && (
+          <p role="alert" className="rounded-md bg-error-container text-on-error-container p-3 font-body text-body-sm">
+            {formError}
+          </p>
+        )}
         <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-gutter-sm pt-gutter-sm md:pt-gutter-md border-t border-outline-variant">
           <Link
             to="/yassine-123/dashboard"
@@ -368,9 +479,10 @@ export default function ProductFormPage() {
           </Link>
           <button
             type="submit"
-            className="w-full sm:w-auto inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-6 py-2.5 font-label text-label-lg hover:bg-primary-container transition-colors duration-state-change cursor-pointer"
+            disabled={isSaving}
+            className="w-full sm:w-auto inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-6 py-2.5 font-label text-label-lg hover:bg-primary-container transition-colors duration-state-change cursor-pointer disabled:opacity-60 disabled:cursor-wait"
           >
-            حفظ المنتج
+            {isSaving ? 'جارٍ الحفظ...' : 'حفظ المنتج'}
           </button>
         </div>
       </form>

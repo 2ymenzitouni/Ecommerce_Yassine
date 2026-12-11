@@ -2,6 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CATEGORY_LABELS } from '../data/initialData';
 import { useStore } from '../context/useStore';
+import {
+  compressImage,
+  createImagePath,
+  deleteStoredImages,
+  uploadImage,
+} from '../lib/imageStorage';
 
 function formatStockLabel(stock) {
   if (stock === 1) return 'قطعة واحدة';
@@ -11,14 +17,25 @@ function formatStockLabel(stock) {
 }
 
 export default function DashboardPage() {
-  const { products, heroSettings, updateHeroSettings, deleteProduct } =
-    useStore();
+  const {
+    products,
+    heroSettings,
+    updateHeroSettings,
+    deleteProduct,
+    isLoading,
+  } = useStore();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [heroTitle, setHeroTitle] = useState(heroSettings.title);
-  const [heroSubtitle, setHeroSubtitle] = useState(heroSettings.subtitle);
-  const [heroImage, setHeroImage] = useState(heroSettings.image);
+  const [heroDraft, setHeroDraft] = useState(null);
+  const heroTitle = heroDraft?.title ?? heroSettings.title;
+  const heroSubtitle = heroDraft?.subtitle ?? heroSettings.subtitle;
+  const heroImage = heroDraft?.image ?? heroSettings.image;
+  const [heroImageFile, setHeroImageFile] = useState(null);
   const [heroSaved, setHeroSaved] = useState(false);
+  const [heroError, setHeroError] = useState('');
+  const [isSavingHero, setIsSavingHero] = useState(false);
+  const [productActionError, setProductActionError] = useState('');
+  const [deletingProductId, setDeletingProductId] = useState('');
 
   const clothesCount = products.filter((p) => p.category === 'clothes').length;
   const bijouxCount = products.filter((p) => p.category === 'bijoux').length;
@@ -28,28 +45,90 @@ export default function DashboardPage() {
     ? products.filter((p) => p.name.includes(trimmedQuery))
     : products;
 
-  const handleHeroImageChange = (e) => {
+  const handleHeroImageChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      if (typeof ev.target?.result === 'string') {
-        setHeroImage(ev.target.result);
-        setHeroSaved(false);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImage(file);
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        if (typeof ev.target?.result === 'string') {
+          setHeroDraft((prev) => ({
+            ...(prev || heroSettings),
+            image: ev.target.result,
+          }));
+          setHeroImageFile(compressed);
+          setHeroSaved(false);
+          setHeroError('');
+        }
+      };
+      reader.onerror = () => setHeroError('تعذرت قراءة ملف صورة البانر.');
+      reader.readAsDataURL(compressed);
+    } catch (error) {
+      setHeroError(error.message);
+    }
   };
 
-  const handleHeroSubmit = (e) => {
+  const handleHeroSubmit = async (e) => {
     e.preventDefault();
-    updateHeroSettings({
-      title: heroTitle.trim() || heroSettings.title,
-      subtitle: heroSubtitle.trim() || heroSettings.subtitle,
-      image: heroImage,
-    });
-    setHeroSaved(true);
-    window.setTimeout(() => setHeroSaved(false), 3000);
+    if (isSavingHero) return;
+    setIsSavingHero(true);
+    setHeroError('');
+    let uploadedImage = '';
+
+    try {
+      const image = heroImageFile
+        ? await uploadImage(
+            heroImageFile,
+            createImagePath('hero', 'banner', heroImageFile)
+          )
+        : heroImage;
+      uploadedImage = heroImageFile ? image : '';
+
+      await updateHeroSettings({
+        title: heroTitle.trim() || heroSettings.title,
+        subtitle: heroSubtitle.trim() || heroSettings.subtitle,
+        image,
+      });
+      setHeroDraft(null);
+      setHeroImageFile(null);
+      setHeroSaved(true);
+      window.setTimeout(() => setHeroSaved(false), 3000);
+    } catch (error) {
+      setHeroError(error.message);
+      if (uploadedImage) {
+        try {
+          await deleteStoredImages([uploadedImage]);
+        } catch (cleanupError) {
+          setHeroError(
+            `${error.message} تعذر تنظيف الصورة المرفوعة: ${cleanupError.message}`
+          );
+        }
+      }
+    } finally {
+      setIsSavingHero(false);
+    }
+  };
+
+  const handleHeroVisibilityChange = async (visible) => {
+    setHeroError('');
+    try {
+      await updateHeroSettings({ visible });
+    } catch (error) {
+      setHeroError(error.message);
+    }
+  };
+
+  const handleDeleteProduct = async (productId) => {
+    setDeletingProductId(productId);
+    setProductActionError('');
+    try {
+      await deleteProduct(productId);
+    } catch (error) {
+      setProductActionError(error.message);
+    } finally {
+      setDeletingProductId('');
+    }
   };
 
   return (
@@ -106,7 +185,8 @@ export default function DashboardPage() {
             <input
               type="checkbox"
               checked={heroSettings.visible}
-              onChange={(e) => updateHeroSettings({ visible: e.target.checked })}
+              disabled={isLoading}
+              onChange={(e) => handleHeroVisibilityChange(e.target.checked)}
               className="w-5 h-5 rounded accent-primary border-outline-variant focus:ring-primary cursor-pointer"
             />
           </label>
@@ -141,6 +221,7 @@ export default function DashboardPage() {
               <input
                 type="file"
                 accept="image/*"
+                disabled={isLoading}
                 onChange={handleHeroImageChange}
                 className="sr-only"
               />
@@ -156,8 +237,12 @@ export default function DashboardPage() {
               <input
                 type="text"
                 value={heroTitle}
+                disabled={isLoading}
                 onChange={(e) => {
-                  setHeroTitle(e.target.value);
+                  setHeroDraft((prev) => ({
+                    ...(prev || heroSettings),
+                    title: e.target.value,
+                  }));
                   setHeroSaved(false);
                 }}
                 className="w-full rounded-md border border-outline-variant bg-surface-container-lowest px-3 md:px-4 py-2 font-body text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
@@ -171,8 +256,12 @@ export default function DashboardPage() {
               <input
                 type="text"
                 value={heroSubtitle}
+                disabled={isLoading}
                 onChange={(e) => {
-                  setHeroSubtitle(e.target.value);
+                  setHeroDraft((prev) => ({
+                    ...(prev || heroSettings),
+                    subtitle: e.target.value,
+                  }));
                   setHeroSaved(false);
                 }}
                 className="w-full rounded-md border border-outline-variant bg-surface-container-lowest px-3 md:px-4 py-2 font-body text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
@@ -187,13 +276,21 @@ export default function DashboardPage() {
               )}
               <button
                 type="submit"
-                className="w-full md:w-auto inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-5 py-2 font-label transition-colors duration-state-change ease-state-change hover:bg-primary-container cursor-pointer"
+                disabled={isLoading || isSavingHero}
+                className="w-full md:w-auto inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-5 py-2 font-label transition-colors duration-state-change ease-state-change hover:bg-primary-container cursor-pointer disabled:opacity-60 disabled:cursor-wait"
               >
-                <span className="text-label-md">حفظ إعدادات البانر</span>
+                <span className="text-label-md">
+                  {isSavingHero ? 'جارٍ الحفظ...' : 'حفظ إعدادات البانر'}
+                </span>
               </button>
             </div>
           </div>
         </form>
+        {heroError && (
+          <p role="alert" className="rounded-md bg-error-container text-on-error-container p-3 font-body text-body-sm">
+            {heroError}
+          </p>
+        )}
       </section>
 
       {/* Summary Metric Cards */}
@@ -275,6 +372,11 @@ export default function DashboardPage() {
             </div>
           </label>
         </div>
+        {productActionError && (
+          <p role="alert" className="rounded-md bg-error-container text-on-error-container p-3 font-body text-body-sm">
+            {productActionError}
+          </p>
+        )}
 
         {filteredProducts.length === 0 ? (
           <div className="bg-surface-container-lowest rounded-lg border border-outline-variant p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
@@ -332,10 +434,11 @@ export default function DashboardPage() {
                     </Link>
                     <button
                       type="button"
-                      onClick={() => deleteProduct(product.id)}
+                      onClick={() => handleDeleteProduct(product.id)}
+                      disabled={deletingProductId === product.id}
                       className="flex-1 inline-flex items-center justify-center rounded-full bg-error-container text-on-error-container py-1.5 font-label text-label-md hover:bg-error hover:text-on-error transition-colors duration-state-change cursor-pointer"
                     >
-                      حذف
+                      {deletingProductId === product.id ? 'جارٍ الحذف...' : 'حذف'}
                     </button>
                   </div>
                 </article>
@@ -408,10 +511,11 @@ export default function DashboardPage() {
                             </Link>
                             <button
                               type="button"
-                              onClick={() => deleteProduct(product.id)}
+                              onClick={() => handleDeleteProduct(product.id)}
+                              disabled={deletingProductId === product.id}
                               className="inline-flex items-center gap-1 rounded-full bg-error-container text-on-error-container px-3 py-1.5 hover:bg-error hover:text-on-error font-label text-label-md transition-colors duration-state-change cursor-pointer"
                             >
-                              حذف
+                              {deletingProductId === product.id ? 'جارٍ الحذف...' : 'حذف'}
                             </button>
                           </div>
                         </td>

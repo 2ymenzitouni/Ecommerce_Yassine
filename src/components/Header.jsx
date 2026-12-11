@@ -32,10 +32,10 @@ export default function Header({ variant = 'default' }) {
         <div className="flex items-center gap-gutter-md md:gap-gutter-xl">
           <Link to="/" className="flex items-center gap-1.5 md:gap-2 text-primary-text">
             <span
-              className="material-symbols-outlined text-title-lg md:text-headline-md"
+              className="font-headline text-title-lg md:text-headline-md text-[#FF610C] leading-none"
               aria-hidden="true"
             >
-              diamond
+              Y
             </span>
             <span className="font-headline text-title-md md:text-headline-sm text-primary-text">
               Yassine Store

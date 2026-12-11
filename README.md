@@ -1,121 +1,53 @@
 # Yassine Store
 
-## Database Structure
+## Supabase setup
 
-This project does not use a server-side or relational database. Data is stored in the browser with `localStorage`, and the JSON-compatible collections are managed by `src/context/StoreContext.jsx`.
+The store uses Supabase for its product catalog, hero settings, customer orders, and uploaded images.
 
-### Storage Keys
+1. Fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local` (copy `.env.example` if needed).
+2. Confirm the provided tables, RLS policies, and `store-images` bucket are set up in Supabase.
+3. Run `supabase/place_customer_order.sql` to add the transaction-safe customer order function.
+4. Optionally run `supabase/seed.sql` to add the six sample products and default hero content.
+5. Start the app with `npm run dev`.
 
-| Storage key | Data type | Default value | Description |
-| --- | --- | --- | --- |
-| `carthage_loom_products_v1` | `Product[]` | `INITIAL_PRODUCTS` | Products displayed in the store and managed by the dashboard |
-| `carthage_loom_hero_v1` | `HeroSettings` | `INITIAL_HERO_SETTINGS` | Homepage hero banner configuration |
-| `carthage_loom_orders_v1` | `Order[]` | `[]` | Submitted customer orders |
+The local `.env.local` file is ignored by git. Use only the Supabase anon/publishable key in the browser app; never put a service-role key in a `VITE_` variable.
 
-## Entities
+### External admin authentication
 
-### Product
+Product and hero changes follow the provided RLS policies and require a Supabase session with `app_metadata.role` set to `admin`. Authentication is not implemented in this app; the external sign-in flow must create a Supabase session for the same project and browser origin so the Supabase client can use it.
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `string` | Unique product identifier |
-| `name` | `string` | Product name |
-| `category` | `string` | Category identifier: `clothes` or `bijoux` |
-| `price` | `number` | Current selling price in Tunisian dinars |
-| `originalPrice` | `number \| null` | Price before discount |
-| `discount` | `number` | Discount percentage |
-| `rating` | `number` | Product rating |
-| `reviewCount` | `number` | Number of reviews |
-| `stock` | `number` | Available stock quantity |
-| `image` | `string` | Main product image URL or data URL |
-| `subImages` | `string[]` | Additional product image URLs or data URLs |
-| `description` | `string` | Product description |
-| `colors` | `ProductColor[]` | Available colors |
-| `sizes` | `string[]` | Available sizes |
+Customer order creation is performed through the restricted `place_customer_order` database function. It inserts the order and its items together.
 
-Example:
+## Database structure
 
-```json
-{
-  "id": "1",
-  "name": "تونيك كتان مطرز",
-  "category": "clothes",
-  "price": 145,
-  "originalPrice": 180,
-  "discount": 20,
-  "rating": 4.8,
-  "reviewCount": 24,
-  "stock": 14,
-  "image": "/images/prod_linen_tunic.jpg",
-  "subImages": [
-    "/images/prod_tunic_detail_1.jpg",
-    "/images/prod_tunic_detail_2.jpg",
-    "/images/prod_tunic_detail_3.jpg"
-  ],
-  "description": "تونيك صيفي من الكتان التونسي الطبيعي.",
-  "colors": [
-    {
-      "name": "أبيض عاجي",
-      "hex": "#F8F6F2",
-      "image": "/images/prod_linen_tunic.jpg"
-    }
-  ],
-  "sizes": ["S", "M", "L", "XL"]
-}
+| Table | Purpose |
+| --- | --- |
+| `public.products` | Product catalog and inventory |
+| `public.hero_settings` | Homepage hero content and visibility |
+| `public.orders` | Customer and order summary |
+| `public.order_items` | Product snapshots for each order |
+
+### Products
+
+`products` stores `id`, `name`, `category`, `price`, `original_price`, `discount`, `rating`, `review_count`, `stock`, `image`, `sub_images`, `description`, `colors`, `sizes`, and `created_at`. The `category` value is `clothes` or `bijoux`. Image collections and product options are stored as JSONB.
+
+### Hero settings
+
+`hero_settings` is a singleton row (`id = 1`) with `visible`, `badge`, `title`, `subtitle`, and `image`.
+
+### Orders
+
+`orders` stores the customer name, phone, address, total, and creation timestamp. `order_items` references the order and stores each product ID and purchase-time snapshot (`name`, `price`, `color`, `size`, and `qty`). Deleting an order cascades to its items.
+
+## Image storage and compression
+
+Uploaded product and hero images are compressed in the browser before upload to the public `store-images` bucket. Images are resized to a maximum dimension of 1920 pixels and encoded as WebP at high quality when that produces a smaller file; GIFs retain their original format. Uploads are limited to 5 MB after compression. Image URLs are saved in the corresponding product or hero row. The bundled sample products initially refer to images in `public/images`; replacing these through the dashboard uploads the new versions to Supabase Storage.
+
+## Development
+
+```sh
+npm install
+npm run dev
+npm run build
+npm run lint
 ```
-
-### ProductColor
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `name` | `string` | Color name |
-| `hex` | `string` | Color hexadecimal value |
-| `image` | `string` | Image associated with the color |
-
-### HeroSettings
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `visible` | `boolean` | Whether the homepage hero is visible |
-| `badge` | `string` | Badge text |
-| `title` | `string` | Hero title |
-| `subtitle` | `string` | Hero subtitle |
-| `image` | `string` | Hero image URL or data URL |
-
-### Order
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `string` | Order identifier in `ORD-` format |
-| `createdAt` | `string` | ISO 8601 order creation timestamp |
-| `customerName` | `string` | Customer full name |
-| `customerPhone` | `string` | Customer phone number |
-| `customerAddress` | `string` | Customer address |
-| `items` | `OrderItem[]` | Purchased product items |
-| `total` | `number` | Final order total |
-
-### OrderItem
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `productId` | `string` | References `Product.id` |
-| `name` | `string` | Product name snapshot |
-| `price` | `number` | Unit price snapshot |
-| `color` | `string` | Selected color |
-| `size` | `string` | Selected size |
-| `qty` | `number` | Ordered quantity |
-
-## Relationships
-
-- One `Product` has many `ProductColor` entries.
-- One `Order` has many `OrderItem` entries.
-- One `OrderItem` references one `Product` through `productId`.
-- Order items keep product names, prices, colors, and sizes as snapshots instead of joining the current product record.
-
-## Data Behavior
-
-- Initial product and hero values come from `src/data/initialData.js`.
-- Creating a product generates an ID using `Date.now()`.
-- Creating an order generates an ID using `ORD-` plus the final six digits of `Date.now()`.
-- Adding or deleting products, changing hero settings, or submitting an order updates React state and persists the corresponding collection to `localStorage`.
-- No backend API, database server, authentication database, or persistent cross-device storage is currently implemented.

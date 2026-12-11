@@ -16,6 +16,8 @@ export default function CartPage() {
 
   const [showCheckoutForm, setShowCheckoutForm] = useState(false);
   const [orderSubmitted, setOrderSubmitted] = useState(false);
+  const [orderError, setOrderError] = useState('');
+  const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
@@ -23,18 +25,27 @@ export default function CartPage() {
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
   const total = subtotal + (cart.length > 0 ? SHIPPING_FEE : 0);
 
-  const handleCheckoutSubmit = (e) => {
+  const handleCheckoutSubmit = async (e) => {
     e.preventDefault();
-    submitOrder({
-      customerName: customerName.trim(),
-      customerPhone: customerPhone.trim(),
-      customerAddress: customerAddress.trim(),
-      items: cart,
-      total,
-    });
-    setShowCheckoutForm(false);
-    setOrderSubmitted(true);
-    clearCart();
+    if (isSubmittingOrder) return;
+    setIsSubmittingOrder(true);
+    setOrderError('');
+    try {
+      await submitOrder({
+        customerName: customerName.trim(),
+        customerPhone: customerPhone.trim(),
+        customerAddress: customerAddress.trim(),
+        items: cart,
+        total,
+      });
+      setShowCheckoutForm(false);
+      setOrderSubmitted(true);
+      clearCart();
+    } catch (error) {
+      setOrderError(error.message);
+    } finally {
+      setIsSubmittingOrder(false);
+    }
   };
 
   return (
@@ -286,11 +297,20 @@ export default function CartPage() {
                   />
                 </label>
 
+                {orderError && (
+                  <p role="alert" className="rounded-md bg-error-container text-on-error-container p-3 font-body text-body-sm">
+                    تعذر حفظ الطلب: {orderError}
+                  </p>
+                )}
+
                 <button
                   type="submit"
-                  className="w-full inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-5 py-2.5 md:px-6 md:py-3 font-label transition-colors duration-state-change ease-state-change hover:bg-primary-container cursor-pointer"
+                  disabled={isSubmittingOrder}
+                  className="w-full inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-5 py-2.5 md:px-6 md:py-3 font-label transition-colors duration-state-change ease-state-change hover:bg-primary-container cursor-pointer disabled:opacity-60 disabled:cursor-wait"
                 >
-                  <span className="text-label-lg">تأكيد الطلب</span>
+                  <span className="text-label-lg">
+                    {isSubmittingOrder ? 'جارٍ تأكيد الطلب...' : 'تأكيد الطلب'}
+                  </span>
                 </button>
               </form>
             )}
