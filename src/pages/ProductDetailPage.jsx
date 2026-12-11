@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { CATEGORY_LABELS } from '../data/initialData';
 import { useStore } from '../context/useStore';
 
+const TOPIC = 'aymen-my-private-topic-93827';
+
 function RatingStars({ rating }) {
   const fullStars = Math.floor(rating);
   const hasHalf = rating - fullStars >= 0.4;
@@ -98,6 +100,7 @@ function ProductDetailContent({ product, addToCart, submitOrder }) {
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
   const [orderSuccess, setOrderSuccess] = useState(false);
+  const [notificationError, setNotificationError] = useState('');
   const [highlightOrder, setHighlightOrder] = useState(false);
 
   const orderSectionRef = useRef(null);
@@ -125,12 +128,16 @@ function ProductDetailContent({ product, addToCart, submitOrder }) {
     window.setTimeout(() => setAddedToCart(false), 1100);
   };
 
-  const handleQuickOrder = (e) => {
+  const handleQuickOrder = async (e) => {
     e.preventDefault();
+    const name = customerName.trim();
+    const phone = customerPhone.trim();
+    const address = customerAddress.trim();
+
     submitOrder({
-      customerName: customerName.trim(),
-      customerPhone: customerPhone.trim(),
-      customerAddress: customerAddress.trim(),
+      customerName: name,
+      customerPhone: phone,
+      customerAddress: address,
       items: [
         {
           productId: product.id,
@@ -143,6 +150,39 @@ function ProductDetailContent({ product, addToCart, submitOrder }) {
       ],
       total: product.price + 7,
     });
+
+    const message =
+      `طلب جديد\n\n` +
+      `اسم العميل: ${name}\n` +
+      `رقم الهاتف: ${phone}\n` +
+      `العنوان: ${address}\n\n` +
+      `تفاصيل المنتج:\n` +
+      `اسم المنتج: ${product.name}\n` +
+      `اللون: ${selectedColor || 'غير محدد'}\n` +
+      `المقاس: ${selectedSize || 'غير محدد'}\n` +
+      `الكمية: 1\n` +
+      `السعر: ${product.price} د.ت`;
+
+    setNotificationError('');
+
+    try {
+      const response = await fetch(`https://ntfy.sh/${TOPIC}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          Priority: 'high',
+        },
+        body: message,
+      });
+
+      if (!response.ok) {
+        throw new Error(`فشل إرسال الإشعار: ${response.status}`);
+      }
+    } catch (error) {
+      console.error('تعذر إرسال إشعار ntfy:', error);
+      setNotificationError('تم تسجيل الطلب، لكن تعذر إرسال إشعار ntfy.');
+    }
+
     setOrderSuccess(true);
     setCustomerName('');
     setCustomerPhone('');
@@ -455,6 +495,17 @@ function ProductDetailContent({ product, addToCart, submitOrder }) {
             </span>
             <span className="font-body text-body-sm md:text-body-md">
               تم استلام طلبك بنجاح! سنتصل بك قريباً لتأكيد التوصيل.
+            </span>
+          </div>
+        )}
+
+        {notificationError && (
+          <div className="rounded-md bg-error-container text-on-error-container p-gutter-sm md:p-gutter-md flex items-center gap-2">
+            <span className="material-symbols-outlined text-title-md md:text-title-lg" aria-hidden="true">
+              error
+            </span>
+            <span className="font-body text-body-sm md:text-body-md">
+              {notificationError}
             </span>
           </div>
         )}
