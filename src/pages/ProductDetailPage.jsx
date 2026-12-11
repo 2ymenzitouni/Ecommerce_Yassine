@@ -49,7 +49,7 @@ function RatingStars({ rating }) {
 
 export default function ProductDetailPage() {
   const { id } = useParams();
-  const { products, addToCart, submitOrder } = useStore();
+  const { products, addToCart } = useStore();
   const product = products.find((p) => p.id === id);
 
   if (!product) {
@@ -82,12 +82,11 @@ export default function ProductDetailPage() {
       key={product.id}
       product={product}
       addToCart={addToCart}
-      submitOrder={submitOrder}
     />
   );
 }
 
-function ProductDetailContent({ product, addToCart, submitOrder }) {
+function ProductDetailContent({ product, addToCart }) {
   const [selectedImage, setSelectedImage] = useState(product.image);
   const [selectedColor, setSelectedColor] = useState(
     product.colors?.[0]?.name || ''
@@ -102,7 +101,6 @@ function ProductDetailContent({ product, addToCart, submitOrder }) {
   const [customerAddress, setCustomerAddress] = useState('');
   const [orderSuccess, setOrderSuccess] = useState(false);
   const [notificationError, setNotificationError] = useState('');
-  const [orderError, setOrderError] = useState('');
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [highlightOrder, setHighlightOrder] = useState(false);
 
@@ -135,33 +133,11 @@ function ProductDetailContent({ product, addToCart, submitOrder }) {
     e.preventDefault();
     if (isSubmittingOrder) return;
     setIsSubmittingOrder(true);
-    setOrderError('');
+    setOrderSuccess(false);
+    setNotificationError('');
     const name = customerName.trim();
     const phone = customerPhone.trim();
     const address = customerAddress.trim();
-
-    try {
-      await submitOrder({
-        customerName: name,
-        customerPhone: phone,
-        customerAddress: address,
-        items: [
-          {
-            productId: product.id,
-            name: product.name,
-            price: product.price,
-            color: selectedColor,
-            size: selectedSize,
-            qty: 1,
-          },
-        ],
-        total: product.price + 7,
-      });
-    } catch (error) {
-      setOrderError(error.message);
-      setIsSubmittingOrder(false);
-      return;
-    }
 
     const message =
       `طلب جديد\n\n` +
@@ -174,8 +150,6 @@ function ProductDetailContent({ product, addToCart, submitOrder }) {
       `المقاس: ${selectedSize || 'غير محدد'}\n` +
       `الكمية: 1\n` +
       `السعر: ${product.price} د.ت`;
-
-    setNotificationError('');
 
     try {
       const response = await fetch(`https://ntfy.sh/${TOPIC}`, {
@@ -190,16 +164,17 @@ function ProductDetailContent({ product, addToCart, submitOrder }) {
       if (!response.ok) {
         throw new Error(`فشل إرسال الإشعار: ${response.status}`);
       }
+
+      setOrderSuccess(true);
+      setCustomerName('');
+      setCustomerPhone('');
+      setCustomerAddress('');
     } catch (error) {
       console.error('تعذر إرسال إشعار ntfy:', error);
-      setNotificationError('تم تسجيل الطلب، لكن تعذر إرسال إشعار ntfy.');
+      setNotificationError(`تعذر إرسال الطلب إلى ntfy: ${error.message}`);
+    } finally {
+      setIsSubmittingOrder(false);
     }
-
-    setOrderSuccess(true);
-    setCustomerName('');
-    setCustomerPhone('');
-    setCustomerAddress('');
-    setIsSubmittingOrder(false);
   };
 
   return (
@@ -503,12 +478,6 @@ function ProductDetailContent({ product, addToCart, submitOrder }) {
             </button>
           </div>
         </form>
-
-        {orderError && (
-          <div role="alert" className="rounded-md bg-error-container text-on-error-container p-gutter-sm md:p-gutter-md font-body text-body-sm md:text-body-md">
-            تعذر حفظ الطلب: {orderError}
-          </div>
-        )}
 
         {orderSuccess && (
           <div className="rounded-md bg-secondary-container text-on-secondary-container p-gutter-sm md:p-gutter-md flex items-center gap-2">
