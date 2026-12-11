@@ -129,7 +129,7 @@ export default function ProductFormPage() {
       addProduct(payload);
     }
 
-    navigate('/dashboard');
+    navigate('/yassine-123/dashboard');
   };
 
   return (
@@ -361,7 +361,7 @@ export default function ProductFormPage() {
         {/* Actions */}
         <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-gutter-sm pt-gutter-sm md:pt-gutter-md border-t border-outline-variant">
           <Link
-            to="/dashboard"
+            to="/yassine-123/dashboard"
             className="w-full sm:w-auto inline-flex items-center justify-center rounded-full bg-surface-container-lowest text-on-surface border border-outline-variant px-6 py-2.5 font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change"
           >
             إلغاء

@@ -20,7 +20,8 @@ function ScrollToTop() {
 function AppShell() {
   const { pathname } = useLocation();
   const isProductForm =
-    pathname === '/dashboard/add' || pathname.startsWith('/dashboard/edit/');
+    pathname === '/yassine-123/dashboard/add' ||
+    pathname.startsWith('/yassine-123/dashboard/edit/');
 
   return (
     <div className="bg-surface text-on-surface font-body min-h-screen flex flex-col">

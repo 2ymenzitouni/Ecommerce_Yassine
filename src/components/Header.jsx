@@ -9,7 +9,7 @@ export default function Header({ variant = 'default' }) {
       <header className="sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant">
         <div className="max-w-3xl mx-auto px-gutter-md md:px-page-margin h-14 md:h-16 flex items-center justify-between gap-gutter-sm md:gap-gutter-md">
           <Link
-            to="/dashboard"
+            to="/yassine-123/dashboard"
             className="inline-flex items-center gap-1.5 md:gap-2 text-on-surface hover:text-primary font-label transition-colors duration-state-change"
           >
             <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
@@ -57,7 +57,7 @@ export default function Header({ variant = 'default' }) {
               المتجر
             </NavLink>
             {/* <NavLink
-              to="/dashboard"
+              to="/yassine-123/dashboard"
               className={({ isActive }) =>
                 `font-label text-label-md md:text-label-lg py-1 transition-colors duration-state-change ${
                   isActive

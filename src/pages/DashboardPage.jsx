@@ -66,7 +66,7 @@ export default function DashboardPage() {
         </div>
 
         <Link
-          to="/dashboard/add"
+          to="/yassine-123/dashboard/add"
           className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-primary text-on-primary px-5 py-2.5 md:px-6 font-label transition-colors duration-state-change ease-state-change hover:bg-primary-container"
         >
           <span className="material-symbols-outlined text-title-md" aria-hidden="true">
@@ -325,7 +325,7 @@ export default function DashboardPage() {
 
                   <div className="flex items-center gap-2 pt-2 border-t border-outline-variant">
                     <Link
-                      to={`/dashboard/edit/${product.id}`}
+                      to={`/yassine-123/dashboard/edit/${product.id}`}
                       className="flex-1 inline-flex items-center justify-center rounded-full border border-outline-variant bg-surface-container-lowest py-1.5 text-on-surface font-label text-label-md hover:bg-surface-container-low transition-colors duration-state-change"
                     >
                       تعديل
@@ -401,7 +401,7 @@ export default function DashboardPage() {
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
                             <Link
-                              to={`/dashboard/edit/${product.id}`}
+                              to={`/yassine-123/dashboard/edit/${product.id}`}
                               className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-on-surface hover:bg-surface-container-low font-label text-label-md transition-colors duration-state-change"
                             >
                               تعديل
