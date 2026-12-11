@@ -30,9 +30,9 @@ function AppShell() {
         <Route path="/" element={<HomePage />} />
         <Route path="/product/:id" element={<ProductDetailPage />} />
         <Route path="/cart" element={<CartPage />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/dashboard/add" element={<ProductFormPage />} />
-        <Route path="/dashboard/edit/:id" element={<ProductFormPage />} />
+        <Route path="yassine-123/dashboard" element={<DashboardPage />} />
+        <Route path="yassine-123/dashboard/add" element={<ProductFormPage />} />
+        <Route path="yassine-123/dashboard/edit/:id" element={<ProductFormPage />} />
         <Route path="*" element={<HomePage />} />
       </Routes>
       {!isProductForm && <Footer />}

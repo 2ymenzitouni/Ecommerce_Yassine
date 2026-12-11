@@ -19,7 +19,7 @@ export default function Header({ variant = 'default' }) {
             <span className="text-label-lg hidden md:inline">العودة إلى لوحة التحكم</span>
           </Link>
           <Link to="/" className="font-headline text-title-md text-primary-text">
-            نول قرطاج
+            Yassine Store
           </Link>
         </div>
       </header>
@@ -38,7 +38,7 @@ export default function Header({ variant = 'default' }) {
               diamond
             </span>
             <span className="font-headline text-title-md md:text-headline-sm text-primary-text">
-              نول قرطاج
+              Yassine Store
             </span>
           </Link>
 
@@ -56,7 +56,7 @@ export default function Header({ variant = 'default' }) {
             >
               المتجر
             </NavLink>
-            <NavLink
+            {/* <NavLink
               to="/dashboard"
               className={({ isActive }) =>
                 `font-label text-label-md md:text-label-lg py-1 transition-colors duration-state-change ${
@@ -67,7 +67,7 @@ export default function Header({ variant = 'default' }) {
               }
             >
               لوحة التحكم
-            </NavLink>
+            </NavLink> */}
           </nav>
         </div>
 
