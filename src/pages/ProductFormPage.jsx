@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AVAILABLE_COLORS } from '../data/initialData';
 import { useStore } from '../context/useStore';
+import { publicAssetUrl } from '../lib/publicAssetUrl';
 import {
   compressImage,
   createImagePath,
@@ -390,7 +391,7 @@ function ProductEditor({ existingProduct }) {
           <label className="border-2 border-dashed border-outline-variant rounded-lg bg-surface-container-low p-gutter-lg md:p-gutter-xl flex flex-col items-center justify-center gap-1.5 md:gap-2 cursor-pointer hover:bg-surface-container transition-colors duration-state-change">
             {mainImage ? (
               <img
-                src={mainImage}
+                src={publicAssetUrl(mainImage)}
                 alt="معاينة الصورة الرئيسية"
                 className="w-28 h-24 rounded-md object-cover border border-outline-variant mb-1"
               />
@@ -432,7 +433,7 @@ function ProductEditor({ existingProduct }) {
               >
                 {subImages[idx] ? (
                   <img
-                    src={subImages[idx]}
+                    src={publicAssetUrl(subImages[idx])}
                     alt={slot.title}
                     className="w-12 h-12 rounded-md object-cover border border-outline-variant"
                   />

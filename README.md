@@ -1,5 +1,20 @@
 # Yassine Store
 
+## Deploy on GitHub Pages
+
+The GitHub Actions workflow deploys the site whenever changes are pushed to `main`. For this repository, the published URL will be:
+
+`https://2ymenzitouni.github.io/Ecommerce_Yassine/`
+
+Before deploying:
+
+1. In GitHub, open **Settings → Pages** and set the source to **GitHub Actions**.
+2. Under **Settings → Secrets and variables → Actions**, add repository secrets named `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+3. Push to `main`, or run **Actions → Deploy to GitHub Pages → Run workflow**.
+4. If using Supabase Auth externally, add the published URL to the Supabase Auth redirect allow-list.
+
+The anon key is included in the published client bundle and is not a service secret. Never add a Supabase service-role key to GitHub Actions or a `VITE_` variable. The deployment workflow also publishes an SPA fallback for direct links and page refreshes.
+
 ## Supabase setup
 
 The store uses Supabase for its product catalog, hero settings, customer orders, and uploaded images.

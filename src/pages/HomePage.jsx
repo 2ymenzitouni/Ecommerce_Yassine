@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import ProductCard from '../components/ProductCard';
 import { useStore } from '../context/useStore';
+import { publicAssetUrl } from '../lib/publicAssetUrl';
 
 const FILTERS = [
   { id: 'all', label: 'الكل' },
@@ -45,7 +46,7 @@ export default function HomePage() {
 
           <div className="lg:col-span-6 h-44 sm:h-64 lg:h-96 w-full order-first lg:order-last">
             <img
-              src={heroSettings.image}
+              src={publicAssetUrl(heroSettings.image)}
               alt="تشكيلة أزياء ومجوهرات نول قرطاج"
               className="w-full h-full object-cover"
             />

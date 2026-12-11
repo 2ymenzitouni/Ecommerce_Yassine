@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CATEGORY_LABELS } from '../data/initialData';
 import { useStore } from '../context/useStore';
+import { publicAssetUrl } from '../lib/publicAssetUrl';
 
 const TOPIC = 'aymen-my-private-topic-93827';
 
@@ -222,7 +223,7 @@ function ProductDetailContent({ product, addToCart, submitOrder }) {
         <div className="md:col-span-6 p-gutter-sm md:p-gutter-md bg-surface-container-low flex flex-col gap-gutter-sm">
           <div className="aspect-[4/3] w-full rounded-md overflow-hidden border border-outline-variant bg-surface-container-lowest">
             <img
-              src={selectedImage || product.image}
+              src={publicAssetUrl(selectedImage || product.image)}
               alt={product.name}
               className="w-full h-full object-cover"
             />
@@ -247,7 +248,7 @@ function ProductDetailContent({ product, addToCart, submitOrder }) {
                   }`}
                 >
                   <img
-                    src={imgSrc}
+                    src={publicAssetUrl(imgSrc)}
                     alt={`${product.name} — صورة ${idx + 1}`}
                     className="w-full h-full object-cover"
                   />

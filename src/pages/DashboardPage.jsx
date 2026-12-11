@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CATEGORY_LABELS } from '../data/initialData';
 import { useStore } from '../context/useStore';
+import { publicAssetUrl } from '../lib/publicAssetUrl';
 import {
   compressImage,
   createImagePath,
@@ -203,7 +204,7 @@ export default function DashboardPage() {
             </span>
             <label className="border-2 border-dashed border-outline-variant rounded-lg bg-surface-container-low p-gutter-sm md:p-gutter-md flex items-center gap-3 cursor-pointer hover:bg-surface-container transition-colors duration-state-change">
               <img
-                src={heroImage}
+                src={publicAssetUrl(heroImage)}
                 alt="معاينة البانر"
                 className="w-14 h-10 md:w-16 md:h-12 rounded-md object-cover border border-outline-variant shrink-0"
               />
@@ -401,7 +402,7 @@ export default function DashboardPage() {
                 >
                   <div className="flex items-center gap-3">
                     <img
-                      src={product.image}
+                      src={publicAssetUrl(product.image)}
                       alt={product.name}
                       className="w-14 h-14 rounded-md object-cover border border-outline-variant shrink-0"
                     />
@@ -477,7 +478,7 @@ export default function DashboardPage() {
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3">
                             <img
-                              src={product.image}
+                              src={publicAssetUrl(product.image)}
                               alt={product.name}
                               className="w-11 h-11 rounded-md object-cover border border-outline-variant shrink-0"
                             />

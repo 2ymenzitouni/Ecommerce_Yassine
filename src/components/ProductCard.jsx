@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CATEGORY_LABELS } from '../data/initialData';
 import { useStore } from '../context/useStore';
+import { publicAssetUrl } from '../lib/publicAssetUrl';
 
 export default function ProductCard({ product }) {
   const { addToCart } = useStore();
@@ -22,7 +23,7 @@ export default function ProductCard({ product }) {
         className="relative aspect-[4/3] w-full bg-surface-container-low overflow-hidden block group"
       >
         <img
-          src={product.image}
+          src={publicAssetUrl(product.image)}
           alt={product.name}
           className="w-full h-full object-cover transition-transform duration-state-change ease-state-change group-hover:scale-[1.02]"
         />

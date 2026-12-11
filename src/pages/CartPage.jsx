@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CATEGORY_LABELS, SHIPPING_FEE } from '../data/initialData';
 import { useStore } from '../context/useStore';
+import { publicAssetUrl } from '../lib/publicAssetUrl';
 
 function formatCartSubtitle(count) {
   if (count === 0) return 'السلة فارغة';
@@ -132,7 +133,7 @@ export default function CartPage() {
                 <div className="flex items-center gap-gutter-sm sm:gap-gutter-md">
                   <Link to={`/product/${item.productId}`} className="shrink-0">
                     <img
-                      src={item.image}
+                      src={publicAssetUrl(item.image)}
                       alt={item.name}
                       className="w-16 h-16 sm:w-24 sm:h-24 rounded-md object-cover bg-surface-container-low"
                     />
