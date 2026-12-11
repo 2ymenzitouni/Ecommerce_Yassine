@@ -9,7 +9,6 @@ This project does not use a server-side or relational database. Data is stored i
 | Storage key | Data type | Default value | Description |
 | --- | --- | --- | --- |
 | `carthage_loom_products_v1` | `Product[]` | `INITIAL_PRODUCTS` | Products displayed in the store and managed by the dashboard |
-| `carthage_loom_cart_v1` | `CartItem[]` | `INITIAL_CART_ITEMS` | Items currently in the customer's cart |
 | `carthage_loom_hero_v1` | `HeroSettings` | `INITIAL_HERO_SETTINGS` | Homepage hero banner configuration |
 | `carthage_loom_orders_v1` | `Order[]` | `[]` | Submitted customer orders |
 
@@ -73,26 +72,6 @@ Example:
 | `hex` | `string` | Color hexadecimal value |
 | `image` | `string` | Image associated with the color |
 
-### CartItem
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `key` | `string` | Unique cart key generated from product, color, and size |
-| `productId` | `string` | References `Product.id` |
-| `name` | `string` | Product name snapshot |
-| `category` | `string` | Product category snapshot |
-| `price` | `number` | Unit price snapshot |
-| `image` | `string` | Product image snapshot |
-| `color` | `string` | Selected color |
-| `size` | `string` | Selected size |
-| `qty` | `number` | Ordered quantity |
-
-Cart keys use the format:
-
-```text
-<productId>-<color>-<size>
-```
-
 ### HeroSettings
 
 | Field | Type | Description |
@@ -129,15 +108,14 @@ Cart keys use the format:
 ## Relationships
 
 - One `Product` has many `ProductColor` entries.
-- One `CartItem` references one `Product` through `productId`.
 - One `Order` has many `OrderItem` entries.
 - One `OrderItem` references one `Product` through `productId`.
-- Orders and cart items keep product names, prices, images, colors, and sizes as snapshots instead of joining the current product record.
+- Order items keep product names, prices, colors, and sizes as snapshots instead of joining the current product record.
 
 ## Data Behavior
 
-- Initial product, cart, and hero values come from `src/data/initialData.js`.
+- Initial product and hero values come from `src/data/initialData.js`.
 - Creating a product generates an ID using `Date.now()`.
 - Creating an order generates an ID using `ORD-` plus the final six digits of `Date.now()`.
-- Adding or deleting products, updating the cart, changing hero settings, or submitting an order updates React state and persists the corresponding collection to `localStorage`.
+- Adding or deleting products, changing hero settings, or submitting an order updates React state and persists the corresponding collection to `localStorage`.
 - No backend API, database server, authentication database, or persistent cross-device storage is currently implemented.
